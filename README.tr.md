@@ -21,6 +21,10 @@ Sınıf öğretmeniyim. Bu araçları, öğrencileri hiçbir yere kaydetmeden ta
 
 Sekmeler ekranın altında durur, çocuklar duvardaki tahtada da uzanabilir.
 
+Tahtanın beş rengi var: yeşil, mavi, mercan, mor ve açık. Sınıf sekmesinden seçersin, o bilgisayarda öyle kalır. Yazıların her renkte okunaklı olduğunu bir test denetler.
+
+![Aynı tahta mavi, mercan, mor, açık ve yeşil renkte](docs/colours.png)
+
 ![Beş öğrenci grubu](docs/groups-tr.png)
 
 ## İnternetsiz kullanım

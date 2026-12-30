@@ -8,7 +8,11 @@
 <title>Tahta</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3b34'/%3E%3Cpath d='M8 10h16M16 10v14' stroke='%23ffd35c' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--board:#1d3b34;--deep:#152c27;--line:#3c6359;--chalk:#f7f2e3;--dim:#b5cac2;--sun:#ffd35c;--coral:#ff9478}
+:root{color-scheme:dark;--board:#1d3b34;--deep:#152c27;--line:#3c6359;--chalk:#f7f2e3;--dim:#b5cac2;--sun:#ffd35c;--ink:#24200f;--coral:#ff9478}
+:root[data-theme=blue]{--board:#16345c;--deep:#0f2544;--line:#4a6fa5;--chalk:#f3f7ff;--dim:#b8cbe8;--sun:#ffb34d;--ink:#2a1a05;--coral:#ff9b8a}
+:root[data-theme=coral]{color-scheme:light;--board:#ff9276;--deep:#ffb7a1;--line:#a8452f;--chalk:#2b1420;--dim:#54202a;--sun:#2b1420;--ink:#fff3e4;--coral:#6e0016}
+:root[data-theme=purple]{--board:#3d2459;--deep:#2b1742;--line:#7d5da3;--chalk:#faf3ff;--dim:#d6c4e8;--sun:#7fe0c8;--ink:#0c2b24;--coral:#ffa08f}
+:root[data-theme=light]{color-scheme:light;--board:#f6f7fb;--deep:#e4e8f2;--line:#8089a0;--chalk:#1b2030;--dim:#4c5468;--sun:#2a52d6;--ink:#ffffff;--coral:#b3261e}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-padding-bottom:90px}
@@ -19,7 +23,7 @@ button{min-height:52px;padding:8px 20px;border:2px solid var(--line);border-radi
 button:hover{border-color:var(--dim)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-.main{background:var(--sun);border-color:var(--sun);color:#24200f;font-weight:700;font-size:1.25rem;padding:12px 36px}
+.main{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:700;font-size:1.25rem;padding:12px 36px}
 header{display:flex;gap:10px;align-items:center;padding:12px 18px}
 header b{font-size:1.2rem;margin-right:auto}
 select,textarea{background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:52px;max-width:100%}
@@ -56,6 +60,11 @@ textarea{width:100%;height:46vh;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;padding:4px 14px}
 .chips .away{opacity:.6;text-decoration:line-through;border-style:dashed}
+#colors button{display:flex;align-items:center;gap:10px}
+#colors i{width:22px;height:22px;border-radius:50%;border:2px solid var(--chalk)}
+#colors button[aria-pressed=true]{border-color:var(--chalk);font-weight:700}
+#track,#arc{fill:none;stroke-width:9;stroke:var(--deep)}
+#arc{stroke:var(--sun)}
 .block{margin-bottom:26px}
 .block .row{justify-content:flex-start;margin-bottom:10px}
 @media(max-width:620px){nav button{font-size:.78rem}header b{display:none}header select{flex:1;min-width:0}}
@@ -86,7 +95,7 @@ textarea{width:100%;height:46vh;resize:vertical}
   </section>
   <section id="s-timer" role="tabpanel" aria-labelledby="t-timer" hidden>
     <div class="clock" id="clock">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="none" stroke="#152c27" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="#ffd35c" stroke-width="9" pathLength="100" stroke-dasharray="100 100"/></svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle id="track" cx="50" cy="50" r="45"/><circle id="arc" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100 100"/></svg>
       <div id="time" role="timer"></div>
     </div>
     <div class="row" id="presets"></div>
@@ -113,6 +122,7 @@ textarea{width:100%;height:46vh;resize:vertical}
         <div class="block"><h2 data-t="apart"></h2><p class="note" data-t="apartnote"></p>
           <div class="row"><select id="a1"></select><select id="a2"></select><button id="addpair" data-t="add"></button></div>
           <div class="chips" id="pairs"></div></div>
+        <div class="block"><h2 data-t="color"></h2><div class="chips" id="colors"></div></div>
         <button id="wipe" data-t="wipe"></button>
       </div>
     </div>
@@ -172,12 +182,13 @@ function clockText(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
+const THEMES = ['green', 'blue', 'coral', 'purple', 'light'];
 const TEXT = {
-  en: { pick: 'Pick', groups: 'Groups', timer: 'Timer', score: 'Score', voice: 'Voice', class: 'Class', full: 'Full screen', draw: 'Pick a name', again: 'Start a new round', left: '{n} still to come this round', empty: 'Add your class list first, in the Class tab.', mix: 'Make groups', fewer: 'Fewer groups', more: 'More groups', gcount: 'Groups: {n}', group: 'Group {n}', nosplit: 'No split found that keeps those pupils apart. Try more groups.', start: 'Start', pause: 'Pause', reset: 'Reset', min: '{n} min', team: 'Team {n}', tless: 'Fewer teams', tmore: 'More teams', tcount: 'Teams: {n}', zero: 'Scores to zero', plus: 'Add a point to team {n}', minus: 'Take a point from team {n}', levels: ['Silent', 'Whisper', 'Group talk', 'One speaker'], names: 'Class list, one name per line', privacy: 'Names stay in this browser. Nothing is sent anywhere.', here: 'Who is here today', herenote: 'Tap a name to mark it absent. Everyone is back tomorrow.', apart: 'Keep apart', apartnote: 'These pairs never land in the same group.', add: 'Add', remove: 'Remove {n}', wipe: 'Delete everything on this computer', sure: 'Tap again to delete' },
-  tr: { pick: 'Seç', groups: 'Gruplar', timer: 'Süre', score: 'Puan', voice: 'Ses', class: 'Sınıf', full: 'Tam ekran', draw: 'İsim seç', again: 'Yeni tur başlat', left: 'Bu turda {n} kişi kaldı', empty: 'Önce Sınıf sekmesinden sınıf listeni ekle.', mix: 'Grupları kur', fewer: 'Daha az grup', more: 'Daha çok grup', gcount: 'Grup sayısı: {n}', group: '{n}. grup', nosplit: 'Bu öğrencileri ayrı tutan bir dağılım bulunamadı. Grup sayısını artır.', start: 'Başlat', pause: 'Duraklat', reset: 'Sıfırla', min: '{n} dk', team: '{n}. takım', tless: 'Daha az takım', tmore: 'Daha çok takım', tcount: 'Takım sayısı: {n}', zero: 'Puanları sıfırla', plus: '{n}. takıma puan ekle', minus: '{n}. takımdan puan sil', levels: ['Sessiz', 'Fısıltı', 'Grup konuşması', 'Tek konuşmacı'], names: 'Sınıf listesi, her satıra bir isim', privacy: 'İsimler bu tarayıcıda kalır. Hiçbir yere gönderilmez.', here: 'Bugün kimler var', herenote: 'Gelmeyen öğrencinin adına dokun. Yarın liste yeniden tam olur.', apart: 'Ayrı tut', apartnote: 'Bu ikililer aynı gruba düşmez.', add: 'Ekle', remove: 'Kaldır: {n}', wipe: 'Bu bilgisayardaki her şeyi sil', sure: 'Silmek için yeniden dokun' },
-  de: { pick: 'Auswahl', groups: 'Gruppen', timer: 'Zeit', score: 'Punkte', voice: 'Stimme', class: 'Klasse', full: 'Vollbild', draw: 'Namen ziehen', again: 'Neue Runde starten', left: 'Noch {n} in dieser Runde', empty: 'Trage zuerst im Bereich „Klasse“ die Klassenliste ein.', mix: 'Gruppen bilden', fewer: 'Weniger Gruppen', more: 'Mehr Gruppen', gcount: 'Gruppen: {n}', group: 'Gruppe {n}', nosplit: 'Keine Aufteilung gefunden, die diese Kinder trennt. Versuche es mit mehr Gruppen.', start: 'Start', pause: 'Pause', reset: 'Zurücksetzen', min: '{n} Min.', team: 'Team {n}', tless: 'Weniger Teams', tmore: 'Mehr Teams', tcount: 'Teams: {n}', zero: 'Punkte auf null', plus: 'Punkt für Team {n}', minus: 'Punkt von Team {n} abziehen', levels: ['Still', 'Flüstern', 'Gruppengespräch', 'Eine Person spricht'], names: 'Klassenliste, ein Name pro Zeile', privacy: 'Die Namen bleiben in diesem Browser. Es wird nichts gesendet.', here: 'Wer ist heute da', herenote: 'Tippe auf einen Namen, wenn das Kind fehlt. Morgen sind wieder alle dabei.', apart: 'Getrennt halten', apartnote: 'Diese Paare kommen nie in dieselbe Gruppe.', add: 'Hinzufügen', remove: '{n} entfernen', wipe: 'Alles auf diesem Computer löschen', sure: 'Zum Löschen erneut tippen' },
-  es: { pick: 'Elegir', groups: 'Grupos', timer: 'Tiempo', score: 'Puntos', voice: 'Voz', class: 'Clase', full: 'Pantalla completa', draw: 'Elegir un nombre', again: 'Empezar otra ronda', left: 'Quedan {n} en esta ronda', empty: 'Primero añade la lista en la pestaña Clase.', mix: 'Formar grupos', fewer: 'Menos grupos', more: 'Más grupos', gcount: 'Grupos: {n}', group: 'Grupo {n}', nosplit: 'No se encontró un reparto que separe a esos alumnos. Prueba con más grupos.', start: 'Empezar', pause: 'Pausar', reset: 'Reiniciar', min: '{n} min', team: 'Equipo {n}', tless: 'Menos equipos', tmore: 'Más equipos', tcount: 'Equipos: {n}', zero: 'Puntos a cero', plus: 'Sumar un punto al equipo {n}', minus: 'Quitar un punto al equipo {n}', levels: ['Silencio', 'Susurro', 'Hablar en grupo', 'Habla una persona'], names: 'Lista de clase, un nombre por línea', privacy: 'Los nombres se quedan en este navegador. No se envía nada.', here: 'Quién está hoy', herenote: 'Toca un nombre para marcar la ausencia. Mañana vuelven a estar todos.', apart: 'Mantener separados', apartnote: 'Estas parejas nunca caen en el mismo grupo.', add: 'Añadir', remove: 'Quitar {n}', wipe: 'Borrar todo en este ordenador', sure: 'Toca otra vez para borrar' },
-  fr: { pick: 'Tirage', groups: 'Groupes', timer: 'Minuteur', score: 'Points', voice: 'Voix', class: 'Classe', full: 'Plein écran', draw: 'Tirer un nom', again: 'Commencer un nouveau tour', left: 'Encore {n} dans ce tour', empty: 'Ajoutez d’abord la liste dans l’onglet Classe.', mix: 'Former les groupes', fewer: 'Moins de groupes', more: 'Plus de groupes', gcount: 'Groupes : {n}', group: 'Groupe {n}', nosplit: 'Aucune répartition trouvée pour séparer ces élèves. Essayez avec plus de groupes.', start: 'Démarrer', pause: 'Pause', reset: 'Réinitialiser', min: '{n} min', team: 'Équipe {n}', tless: 'Moins d’équipes', tmore: 'Plus d’équipes', tcount: 'Équipes : {n}', zero: 'Remettre à zéro', plus: 'Ajouter un point à l’équipe {n}', minus: 'Retirer un point à l’équipe {n}', levels: ['Silence', 'Chuchoter', 'Parler en groupe', 'Une personne parle'], names: 'Liste de la classe, un nom par ligne', privacy: 'Les noms restent dans ce navigateur. Rien n’est envoyé.', here: 'Qui est là aujourd’hui', herenote: 'Touchez un nom pour le noter absent. Demain, tout le monde est de retour.', apart: 'À séparer', apartnote: 'Ces élèves ne tombent jamais dans le même groupe.', add: 'Ajouter', remove: 'Retirer {n}', wipe: 'Tout effacer sur cet ordinateur', sure: 'Touchez encore pour effacer' }
+  en: { pick: 'Pick', groups: 'Groups', timer: 'Timer', score: 'Score', voice: 'Voice', class: 'Class', full: 'Full screen', draw: 'Pick a name', again: 'Start a new round', left: '{n} still to come this round', empty: 'Add your class list first, in the Class tab.', mix: 'Make groups', fewer: 'Fewer groups', more: 'More groups', gcount: 'Groups: {n}', group: 'Group {n}', nosplit: 'No split found that keeps those pupils apart. Try more groups.', start: 'Start', pause: 'Pause', reset: 'Reset', min: '{n} min', team: 'Team {n}', tless: 'Fewer teams', tmore: 'More teams', tcount: 'Teams: {n}', zero: 'Scores to zero', plus: 'Add a point to team {n}', minus: 'Take a point from team {n}', levels: ['Silent', 'Whisper', 'Group talk', 'One speaker'], names: 'Class list, one name per line', privacy: 'Names stay in this browser. Nothing is sent anywhere.', here: 'Who is here today', herenote: 'Tap a name to mark it absent. Everyone is back tomorrow.', apart: 'Keep apart', apartnote: 'These pairs never land in the same group.', add: 'Add', remove: 'Remove {n}', color: 'Board colour', colors: ['Green', 'Blue', 'Coral', 'Purple', 'Light'], wipe: 'Delete everything on this computer', sure: 'Tap again to delete' },
+  tr: { pick: 'Seç', groups: 'Gruplar', timer: 'Süre', score: 'Puan', voice: 'Ses', class: 'Sınıf', full: 'Tam ekran', draw: 'İsim seç', again: 'Yeni tur başlat', left: 'Bu turda {n} kişi kaldı', empty: 'Önce Sınıf sekmesinden sınıf listeni ekle.', mix: 'Grupları kur', fewer: 'Daha az grup', more: 'Daha çok grup', gcount: 'Grup sayısı: {n}', group: '{n}. grup', nosplit: 'Bu öğrencileri ayrı tutan bir dağılım bulunamadı. Grup sayısını artır.', start: 'Başlat', pause: 'Duraklat', reset: 'Sıfırla', min: '{n} dk', team: '{n}. takım', tless: 'Daha az takım', tmore: 'Daha çok takım', tcount: 'Takım sayısı: {n}', zero: 'Puanları sıfırla', plus: '{n}. takıma puan ekle', minus: '{n}. takımdan puan sil', levels: ['Sessiz', 'Fısıltı', 'Grup konuşması', 'Tek konuşmacı'], names: 'Sınıf listesi, her satıra bir isim', privacy: 'İsimler bu tarayıcıda kalır. Hiçbir yere gönderilmez.', here: 'Bugün kimler var', herenote: 'Gelmeyen öğrencinin adına dokun. Yarın liste yeniden tam olur.', apart: 'Ayrı tut', apartnote: 'Bu ikililer aynı gruba düşmez.', add: 'Ekle', remove: 'Kaldır: {n}', color: 'Tahta rengi', colors: ['Yeşil', 'Mavi', 'Mercan', 'Mor', 'Açık'], wipe: 'Bu bilgisayardaki her şeyi sil', sure: 'Silmek için yeniden dokun' },
+  de: { pick: 'Auswahl', groups: 'Gruppen', timer: 'Zeit', score: 'Punkte', voice: 'Stimme', class: 'Klasse', full: 'Vollbild', draw: 'Namen ziehen', again: 'Neue Runde starten', left: 'Noch {n} in dieser Runde', empty: 'Trage zuerst im Bereich „Klasse“ die Klassenliste ein.', mix: 'Gruppen bilden', fewer: 'Weniger Gruppen', more: 'Mehr Gruppen', gcount: 'Gruppen: {n}', group: 'Gruppe {n}', nosplit: 'Keine Aufteilung gefunden, die diese Kinder trennt. Versuche es mit mehr Gruppen.', start: 'Start', pause: 'Pause', reset: 'Zurücksetzen', min: '{n} Min.', team: 'Team {n}', tless: 'Weniger Teams', tmore: 'Mehr Teams', tcount: 'Teams: {n}', zero: 'Punkte auf null', plus: 'Punkt für Team {n}', minus: 'Punkt von Team {n} abziehen', levels: ['Still', 'Flüstern', 'Gruppengespräch', 'Eine Person spricht'], names: 'Klassenliste, ein Name pro Zeile', privacy: 'Die Namen bleiben in diesem Browser. Es wird nichts gesendet.', here: 'Wer ist heute da', herenote: 'Tippe auf einen Namen, wenn das Kind fehlt. Morgen sind wieder alle dabei.', apart: 'Getrennt halten', apartnote: 'Diese Paare kommen nie in dieselbe Gruppe.', add: 'Hinzufügen', remove: '{n} entfernen', color: 'Tafelfarbe', colors: ['Grün', 'Blau', 'Koralle', 'Lila', 'Hell'], wipe: 'Alles auf diesem Computer löschen', sure: 'Zum Löschen erneut tippen' },
+  es: { pick: 'Elegir', groups: 'Grupos', timer: 'Tiempo', score: 'Puntos', voice: 'Voz', class: 'Clase', full: 'Pantalla completa', draw: 'Elegir un nombre', again: 'Empezar otra ronda', left: 'Quedan {n} en esta ronda', empty: 'Primero añade la lista en la pestaña Clase.', mix: 'Formar grupos', fewer: 'Menos grupos', more: 'Más grupos', gcount: 'Grupos: {n}', group: 'Grupo {n}', nosplit: 'No se encontró un reparto que separe a esos alumnos. Prueba con más grupos.', start: 'Empezar', pause: 'Pausar', reset: 'Reiniciar', min: '{n} min', team: 'Equipo {n}', tless: 'Menos equipos', tmore: 'Más equipos', tcount: 'Equipos: {n}', zero: 'Puntos a cero', plus: 'Sumar un punto al equipo {n}', minus: 'Quitar un punto al equipo {n}', levels: ['Silencio', 'Susurro', 'Hablar en grupo', 'Habla una persona'], names: 'Lista de clase, un nombre por línea', privacy: 'Los nombres se quedan en este navegador. No se envía nada.', here: 'Quién está hoy', herenote: 'Toca un nombre para marcar la ausencia. Mañana vuelven a estar todos.', apart: 'Mantener separados', apartnote: 'Estas parejas nunca caen en el mismo grupo.', add: 'Añadir', remove: 'Quitar {n}', color: 'Color de la pizarra', colors: ['Verde', 'Azul', 'Coral', 'Morado', 'Claro'], wipe: 'Borrar todo en este ordenador', sure: 'Toca otra vez para borrar' },
+  fr: { pick: 'Tirage', groups: 'Groupes', timer: 'Minuteur', score: 'Points', voice: 'Voix', class: 'Classe', full: 'Plein écran', draw: 'Tirer un nom', again: 'Commencer un nouveau tour', left: 'Encore {n} dans ce tour', empty: 'Ajoutez d’abord la liste dans l’onglet Classe.', mix: 'Former les groupes', fewer: 'Moins de groupes', more: 'Plus de groupes', gcount: 'Groupes : {n}', group: 'Groupe {n}', nosplit: 'Aucune répartition trouvée pour séparer ces élèves. Essayez avec plus de groupes.', start: 'Démarrer', pause: 'Pause', reset: 'Réinitialiser', min: '{n} min', team: 'Équipe {n}', tless: 'Moins d’équipes', tmore: 'Plus d’équipes', tcount: 'Équipes : {n}', zero: 'Remettre à zéro', plus: 'Ajouter un point à l’équipe {n}', minus: 'Retirer un point à l’équipe {n}', levels: ['Silence', 'Chuchoter', 'Parler en groupe', 'Une personne parle'], names: 'Liste de la classe, un nom par ligne', privacy: 'Les noms restent dans ce navigateur. Rien n’est envoyé.', here: 'Qui est là aujourd’hui', herenote: 'Touchez un nom pour le noter absent. Demain, tout le monde est de retour.', apart: 'À séparer', apartnote: 'Ces élèves ne tombent jamais dans le même groupe.', add: 'Ajouter', remove: 'Retirer {n}', color: 'Couleur du tableau', colors: ['Vert', 'Bleu', 'Corail', 'Violet', 'Clair'], wipe: 'Tout effacer sur cet ordinateur', sure: 'Touchez encore pour effacer' }
 };
 </script>
 
@@ -185,10 +196,11 @@ const TEXT = {
 const $ = id => document.getElementById(id);
 const KEY = 'tahta', TABS = ['pick', 'groups', 'timer', 'score', 'voice', 'class'];
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-const blank = () => ({ lang: null, names: [], away: [], awayDay: today(), apart: [], drawn: [], groups: 5, scores: [0, 0], level: 0 });
+const blank = () => ({ lang: null, theme: THEMES[0], names: [], away: [], awayDay: today(), apart: [], drawn: [], groups: 5, scores: [0, 0], level: 0 });
 let S = blank();
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 if (!TEXT[S.lang]) S.lang = (navigator.languages || []).map(l => l.slice(0, 2)).find(l => TEXT[l]) || 'en';
+if (!THEMES.includes(S.theme)) S.theme = THEMES[0];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const t = (k, n) => TEXT[S.lang][k].replace('{n}', n);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -317,6 +329,11 @@ function paintClass() {
     const away = S.away.includes(i), b = btn(n, () => { S.away = away ? S.away.filter(x => x !== i) : S.away.concat(i); save(); paintClass(); $('chips').children[i].focus(); });
     if (away) b.className = 'away'; b.setAttribute('aria-pressed', !away); return b;
   }));
+  $('colors').replaceChildren(...THEMES.map((k, i) => {
+    const b = btn('', () => { S.theme = k; save(); theme(); paintClass(); $('colors').children[i].focus(); }), dot = el('i');
+    dot.setAttribute('aria-hidden', 'true'); dot.style.background = DOTS[i];
+    b.append(dot, TEXT[S.lang].colors[i]); b.setAttribute('aria-pressed', k === S.theme); return b;
+  }));
   const unique = [...new Set(S.names)];
   ['a1', 'a2'].forEach((id, k) => { const old = $(id).value; $(id).replaceChildren(...unique.map(n => el('option', n))); $(id).value = unique.includes(old) ? old : unique[k] || ''; $(id).setAttribute('aria-label', t('apart') + ' ' + (k + 1)); });
   $('addpair').disabled = unique.length < 2;
@@ -335,11 +352,13 @@ let armed = 0;
 $('wipe').onclick = () => {
   if (!armed) { $('wipe').textContent = t('sure'); armed = setTimeout(() => { armed = 0; $('wipe').textContent = t('wipe'); }, 4000); return; }
   clearTimeout(armed); armed = 0;
-  const lang = S.lang; S = blank(); S.lang = lang; groups = []; groupMsg = ''; shown = '';
+  const { lang, theme: color } = S; S = blank(); S.lang = lang; S.theme = color; groups = []; groupMsg = ''; shown = '';
   try { localStorage.removeItem(KEY); } catch (e) {}
   words(); show('class');
 };
 
+const DOTS = ['#1d3b34', '#16345c', '#ff9276', '#3d2459', '#f6f7fb'];
+function theme() { document.documentElement.dataset.theme = S.theme; }
 function paint() { ({ pick: paintPick, groups: paintGroups, timer: paintTimer, score: paintScore, voice: paintVoice, class: paintClass })[tab](); }
 function words() {
   document.documentElement.lang = S.lang; $('lang').value = S.lang;
@@ -350,7 +369,7 @@ function words() {
 $('lang').onchange = () => { S.lang = $('lang').value; save(); words(); paint(); };
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-words(); show(S.names.length ? 'pick' : 'class');
+theme(); words(); show(S.names.length ? 'pick' : 'class');
 </script>
 </body>
 </html>

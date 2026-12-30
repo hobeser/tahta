@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const code = html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
-const { parseNames, remaining, drawNext, makeGroups, clockText, randomInt, TEXT } =
-  new Function(code + '; return { parseNames, remaining, drawNext, makeGroups, clockText, randomInt, TEXT };')();
+const { parseNames, remaining, drawNext, makeGroups, clockText, randomInt, THEMES, TEXT } =
+  new Function(code + '; return { parseNames, remaining, drawNext, makeGroups, clockText, randomInt, THEMES, TEXT };')();
 const names = n => Array.from({ length: n }, (_, i) => 'P' + i);
 
 test('names are trimmed and blank lines dropped', () => {
@@ -60,6 +60,7 @@ test('every language has the same texts and placeholders', () => {
   for (const [lang, text] of Object.entries(TEXT)) {
     assert.deepEqual(Object.keys(text), Object.keys(TEXT.en), lang);
     assert.equal(text.levels.length, 4, lang);
+    assert.equal(text.colors.length, THEMES.length, lang);
     for (const k of Object.keys(text)) assert.equal(String(text[k]).includes('{n}'), String(TEXT.en[k]).includes('{n}'), lang + '.' + k);
   }
 });
@@ -67,4 +68,19 @@ test('every language has the same texts and placeholders', () => {
 test('the page loads nothing from the network', () => {
   assert.match(html, /default-src 'none'/);
   assert.doesNotMatch(html, /(src|href)="https?:|fetch\(|XMLHttpRequest|WebSocket|sendBeacon/);
+});
+
+test('text stays readable in every board colour', () => {
+  const light = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const boards = [];
+  for (const theme of THEMES) {
+    const rule = html.match(theme === THEMES[0] ? /:root\{([^}]*)\}/ : new RegExp(`data-theme=${theme}\\]\\{([^}]*)\\}`))[1];
+    const c = Object.fromEntries([...rule.matchAll(/--(\w+):(#[0-9a-f]{6})/g)].map(m => [m[1], m[2]]));
+    for (const [text, back] of [['chalk', 'board'], ['chalk', 'deep'], ['dim', 'board'], ['dim', 'deep'], ['sun', 'deep'], ['ink', 'sun'], ['coral', 'board']])
+      assert.ok(contrast(c[text], c[back]) >= 4.5, `${theme}: ${text} on ${back} is ${contrast(c[text], c[back]).toFixed(2)}`);
+    boards.push(c.board);
+  }
+  assert.deepEqual(html.match(/const DOTS = \[(.*?)\]/)[1].match(/#\w+/g), boards);
 });

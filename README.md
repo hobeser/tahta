@@ -23,6 +23,10 @@ The tabs sit at the bottom of the screen, where children can reach them on a wal
 
 Languages: English, Turkish, German, Spanish and French.
 
+The board comes in five colours: green, blue, coral, purple and light. Choose one in the Class tab and it stays that way on that computer. A test checks that the text stays readable in each colour.
+
+![The same board in blue, coral, purple, light and green](docs/colours.png)
+
 ![Five groups of pupils](docs/groups-en.png)
 
 ## Use it offline
