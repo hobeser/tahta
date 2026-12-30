@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Name picker, groups, timer, scores and voice levels for the classroom board. One file, works offline, no account.">
+<title>Tahta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3b34'/%3E%3Cpath d='M8 10h16M16 10v14' stroke='%23ffd35c' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--board:#1d3b34;--deep:#152c27;--line:#3c6359;--chalk:#f7f2e3;--dim:#b5cac2;--sun:#ffd35c;--coral:#ff9478}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-bottom:90px}
+body{margin:0}
+body{display:flex;flex-direction:column;min-height:100dvh;background:var(--board);color:var(--chalk);font:18px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button{min-height:52px;padding:8px 20px;border:2px solid var(--line);border-radius:14px;background:transparent;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.main{background:var(--sun);border-color:var(--sun);color:#24200f;font-weight:700;font-size:1.25rem;padding:12px 36px}
+header{display:flex;gap:10px;align-items:center;padding:12px 18px}
+header b{font-size:1.2rem;margin-right:auto}
+select,textarea{background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:52px;max-width:100%}
+main{flex:1;display:flex}
+section{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:16px 18px;min-width:0}
+nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);background:var(--deep);border-top:2px solid var(--line)}
+nav button{border:0;border-radius:0;min-height:72px;padding:6px 4px;color:var(--dim);overflow-wrap:anywhere;border-top:4px solid transparent}
+nav button[aria-selected=true]{color:var(--chalk);font-weight:700;border-top-color:var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.note{color:var(--dim);margin:0;text-align:center;max-width:46ch}
+.warn{color:var(--coral)}
+#picked{font-size:clamp(3rem,13vw,11rem);font-weight:800;line-height:1.1;text-align:center;overflow-wrap:anywhere;max-width:100%;min-height:1.1em}
+#groupsout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;width:100%;max-width:1300px}
+.group{background:var(--deep);border-radius:18px;padding:14px 18px;font-size:clamp(1.25rem,2.1vw,2.2rem);overflow-wrap:anywhere}
+.group h3{margin:0 0 6px;color:var(--sun);font-size:1rem}
+.group p{margin:2px 0}
+.clock{position:relative;width:min(46vh,78vw);aspect-ratio:1}
+.clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+#time{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,13vmin,8rem);font-weight:800;font-variant-numeric:tabular-nums}
+.done #time{color:var(--coral)}
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;width:100%;max-width:1300px}
+.team{background:var(--deep);border-radius:18px;padding:16px;text-align:center}
+.team output{display:block;font-size:clamp(3.5rem,9vw,7rem);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.team button{min-width:64px;font-size:1.5rem;font-weight:700}
+#level{font-size:clamp(2.2rem,10vw,8.5rem);font-weight:800;line-height:1.1;text-align:center}
+#dots{display:flex;gap:16px}
+#dots i{width:clamp(28px,6vw,64px);aspect-ratio:1;border-radius:50%;border:4px solid var(--line)}
+#dots i.on{background:var(--sun);border-color:var(--sun)}
+#s-class{justify-content:flex-start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;width:100%;max-width:1100px}
+.cols h2{font-size:1.1rem;margin:0 0 8px}
+.cols .note{text-align:left;margin-bottom:10px}
+textarea{width:100%;height:46vh;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:4px 14px}
+.chips .away{opacity:.6;text-decoration:line-through;border-style:dashed}
+.block{margin-bottom:26px}
+.block .row{justify-content:flex-start;margin-bottom:10px}
+@media(max-width:620px){nav button{font-size:.78rem}header b{display:none}header select{flex:1;min-width:0}}
+</style>
+</head>
+<body>
+<header>
+  <b>Tahta</b>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option>
+  </select>
+  <button id="full" data-t="full"></button>
+</header>
+<main>
+  <section id="s-pick" role="tabpanel" aria-labelledby="t-pick">
+    <div id="picked" aria-live="polite"></div>
+    <button class="main" id="draw" data-t="draw"></button>
+    <p class="note" id="left"></p>
+    <button id="again" data-t="again"></button>
+  </section>
+  <section id="s-groups" role="tabpanel" aria-labelledby="t-groups" hidden>
+    <div id="groupsout"></div>
+    <p class="note" id="groupnote" role="status"></p>
+    <div class="row">
+      <button id="fewer" data-l="fewer">−</button><span id="gcount"></span><button id="more" data-l="more">+</button>
+      <button class="main" id="mix" data-t="mix"></button>
+    </div>
+  </section>
+  <section id="s-timer" role="tabpanel" aria-labelledby="t-timer" hidden>
+    <div class="clock" id="clock">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="none" stroke="#152c27" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="#ffd35c" stroke-width="9" pathLength="100" stroke-dasharray="100 100"/></svg>
+      <div id="time" role="timer"></div>
+    </div>
+    <div class="row" id="presets"></div>
+    <div class="row"><button class="main" id="go"></button><button id="treset" data-t="reset"></button></div>
+  </section>
+  <section id="s-score" role="tabpanel" aria-labelledby="t-score" hidden>
+    <div id="teams"></div>
+    <div class="row"><button id="tless" data-l="tless">−</button><span id="tcount"></span><button id="tmore" data-l="tmore">+</button><button id="zero" data-t="zero"></button></div>
+  </section>
+  <section id="s-voice" role="tabpanel" aria-labelledby="t-voice" hidden>
+    <div id="level" aria-live="polite"></div>
+    <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="row" id="levels"></div>
+  </section>
+  <section id="s-class" role="tabpanel" aria-labelledby="t-class" hidden>
+    <div class="cols">
+      <div>
+        <h2><label for="names" data-t="names"></label></h2>
+        <p class="note" data-t="privacy"></p>
+        <textarea id="names" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div>
+        <div class="block"><h2 data-t="here"></h2><p class="note" data-t="herenote"></p><div class="chips" id="chips"></div></div>
+        <div class="block"><h2 data-t="apart"></h2><p class="note" data-t="apartnote"></p>
+          <div class="row"><select id="a1"></select><select id="a2"></select><button id="addpair" data-t="add"></button></div>
+          <div class="chips" id="pairs"></div></div>
+        <button id="wipe" data-t="wipe"></button>
+      </div>
+    </div>
+  </section>
+</main>
+<nav role="tablist" id="tabs"></nav>
+
+<script id="core">
+// Pure logic. tests/core.test.mjs runs this block on its own.
+function randomInt(n) { // 0..n-1, no modulo bias
+  const max = Math.floor(4294967296 / n) * n, box = new Uint32Array(1);
+  do crypto.getRandomValues(box); while (box[0] >= max);
+  return box[0] % n;
+}
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function parseNames(text) {
+  return text.split(/\r?\n/).map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean);
+}
+// Names not drawn yet. Two pupils with the same name each get a turn.
+function remaining(names, drawn) {
+  const used = drawn.slice();
+  return names.filter(n => { const i = used.indexOf(n); if (i < 0) return true; used.splice(i, 1); return false; });
+}
+function drawNext(names, drawn) {
+  let pool = remaining(names, drawn), fresh = drawn;
+  if (!pool.length) { pool = names; fresh = []; }
+  if (!pool.length) return null;
+  const name = pool[randomInt(pool.length)];
+  return { name, drawn: fresh.concat(name) };
+}
+// Even groups that respect the "keep apart" pairs. Returns null when no split was found.
+function makeGroups(names, count, apart) {
+  const k = Math.max(1, Math.min(count, names.length || 1));
+  const clash = (a, b) => apart.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  const degree = names.map(n => names.filter(m => clash(n, m)).length);
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const base = Math.floor(names.length / k), extra = names.length % k;
+    const caps = shuffle(Array.from({ length: k }, (_, i) => base + (i < extra ? 1 : 0)));
+    const groups = caps.map(() => []);
+    const order = shuffle(names.map((_, i) => i)).sort((a, b) => degree[b] - degree[a]);
+    const ok = order.every(i => {
+      const seats = [];
+      groups.forEach((g, gi) => { if (!g.some(m => clash(m, names[i]))) for (let s = g.length; s < caps[gi]; s++) seats.push(gi); });
+      if (!seats.length) return false;
+      groups[seats[randomInt(seats.length)]].push(names[i]);
+      return true;
+    });
+    if (ok) return groups.map(shuffle);
+  }
+  return null;
+}
+function clockText(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+const TEXT = {
+  en: { pick: 'Pick', groups: 'Groups', timer: 'Timer', score: 'Score', voice: 'Voice', class: 'Class', full: 'Full screen', draw: 'Pick a name', again: 'Start a new round', left: '{n} still to come this round', empty: 'Add your class list first, in the Class tab.', mix: 'Make groups', fewer: 'Fewer groups', more: 'More groups', gcount: 'Groups: {n}', group: 'Group {n}', nosplit: 'No split found that keeps those pupils apart. Try more groups.', start: 'Start', pause: 'Pause', reset: 'Reset', min: '{n} min', team: 'Team {n}', tless: 'Fewer teams', tmore: 'More teams', tcount: 'Teams: {n}', zero: 'Scores to zero', plus: 'Add a point to team {n}', minus: 'Take a point from team {n}', levels: ['Silent', 'Whisper', 'Group talk', 'One speaker'], names: 'Class list, one name per line', privacy: 'Names stay in this browser. Nothing is sent anywhere.', here: 'Who is here today', herenote: 'Tap a name to mark it absent. Everyone is back tomorrow.', apart: 'Keep apart', apartnote: 'These pairs never land in the same group.', add: 'Add', remove: 'Remove {n}', wipe: 'Delete everything on this computer', sure: 'Tap again to delete' },
+  tr: { pick: 'Seç', groups: 'Gruplar', timer: 'Süre', score: 'Puan', voice: 'Ses', class: 'Sınıf', full: 'Tam ekran', draw: 'İsim seç', again: 'Yeni tur başlat', left: 'Bu turda {n} kişi kaldı', empty: 'Önce Sınıf sekmesinden sınıf listeni ekle.', mix: 'Grupları kur', fewer: 'Daha az grup', more: 'Daha çok grup', gcount: 'Grup sayısı: {n}', group: '{n}. grup', nosplit: 'Bu öğrencileri ayrı tutan bir dağılım bulunamadı. Grup sayısını artır.', start: 'Başlat', pause: 'Duraklat', reset: 'Sıfırla', min: '{n} dk', team: '{n}. takım', tless: 'Daha az takım', tmore: 'Daha çok takım', tcount: 'Takım sayısı: {n}', zero: 'Puanları sıfırla', plus: '{n}. takıma puan ekle', minus: '{n}. takımdan puan sil', levels: ['Sessiz', 'Fısıltı', 'Grup konuşması', 'Tek konuşmacı'], names: 'Sınıf listesi, her satıra bir isim', privacy: 'İsimler bu tarayıcıda kalır. Hiçbir yere gönderilmez.', here: 'Bugün kimler var', herenote: 'Gelmeyen öğrencinin adına dokun. Yarın liste yeniden tam olur.', apart: 'Ayrı tut', apartnote: 'Bu ikililer aynı gruba düşmez.', add: 'Ekle', remove: 'Kaldır: {n}', wipe: 'Bu bilgisayardaki her şeyi sil', sure: 'Silmek için yeniden dokun' },
+  de: { pick: 'Auswahl', groups: 'Gruppen', timer: 'Zeit', score: 'Punkte', voice: 'Stimme', class: 'Klasse', full: 'Vollbild', draw: 'Namen ziehen', again: 'Neue Runde starten', left: 'Noch {n} in dieser Runde', empty: 'Trage zuerst im Bereich „Klasse“ die Klassenliste ein.', mix: 'Gruppen bilden', fewer: 'Weniger Gruppen', more: 'Mehr Gruppen', gcount: 'Gruppen: {n}', group: 'Gruppe {n}', nosplit: 'Keine Aufteilung gefunden, die diese Kinder trennt. Versuche es mit mehr Gruppen.', start: 'Start', pause: 'Pause', reset: 'Zurücksetzen', min: '{n} Min.', team: 'Team {n}', tless: 'Weniger Teams', tmore: 'Mehr Teams', tcount: 'Teams: {n}', zero: 'Punkte auf null', plus: 'Punkt für Team {n}', minus: 'Punkt von Team {n} abziehen', levels: ['Still', 'Flüstern', 'Gruppengespräch', 'Eine Person spricht'], names: 'Klassenliste, ein Name pro Zeile', privacy: 'Die Namen bleiben in diesem Browser. Es wird nichts gesendet.', here: 'Wer ist heute da', herenote: 'Tippe auf einen Namen, wenn das Kind fehlt. Morgen sind wieder alle dabei.', apart: 'Getrennt halten', apartnote: 'Diese Paare kommen nie in dieselbe Gruppe.', add: 'Hinzufügen', remove: '{n} entfernen', wipe: 'Alles auf diesem Computer löschen', sure: 'Zum Löschen erneut tippen' },
+  es: { pick: 'Elegir', groups: 'Grupos', timer: 'Tiempo', score: 'Puntos', voice: 'Voz', class: 'Clase', full: 'Pantalla completa', draw: 'Elegir un nombre', again: 'Empezar otra ronda', left: 'Quedan {n} en esta ronda', empty: 'Primero añade la lista en la pestaña Clase.', mix: 'Formar grupos', fewer: 'Menos grupos', more: 'Más grupos', gcount: 'Grupos: {n}', group: 'Grupo {n}', nosplit: 'No se encontró un reparto que separe a esos alumnos. Prueba con más grupos.', start: 'Empezar', pause: 'Pausar', reset: 'Reiniciar', min: '{n} min', team: 'Equipo {n}', tless: 'Menos equipos', tmore: 'Más equipos', tcount: 'Equipos: {n}', zero: 'Puntos a cero', plus: 'Sumar un punto al equipo {n}', minus: 'Quitar un punto al equipo {n}', levels: ['Silencio', 'Susurro', 'Hablar en grupo', 'Habla una persona'], names: 'Lista de clase, un nombre por línea', privacy: 'Los nombres se quedan en este navegador. No se envía nada.', here: 'Quién está hoy', herenote: 'Toca un nombre para marcar la ausencia. Mañana vuelven a estar todos.', apart: 'Mantener separados', apartnote: 'Estas parejas nunca caen en el mismo grupo.', add: 'Añadir', remove: 'Quitar {n}', wipe: 'Borrar todo en este ordenador', sure: 'Toca otra vez para borrar' },
+  fr: { pick: 'Tirage', groups: 'Groupes', timer: 'Minuteur', score: 'Points', voice: 'Voix', class: 'Classe', full: 'Plein écran', draw: 'Tirer un nom', again: 'Commencer un nouveau tour', left: 'Encore {n} dans ce tour', empty: 'Ajoutez d’abord la liste dans l’onglet Classe.', mix: 'Former les groupes', fewer: 'Moins de groupes', more: 'Plus de groupes', gcount: 'Groupes : {n}', group: 'Groupe {n}', nosplit: 'Aucune répartition trouvée pour séparer ces élèves. Essayez avec plus de groupes.', start: 'Démarrer', pause: 'Pause', reset: 'Réinitialiser', min: '{n} min', team: 'Équipe {n}', tless: 'Moins d’équipes', tmore: 'Plus d’équipes', tcount: 'Équipes : {n}', zero: 'Remettre à zéro', plus: 'Ajouter un point à l’équipe {n}', minus: 'Retirer un point à l’équipe {n}', levels: ['Silence', 'Chuchoter', 'Parler en groupe', 'Une personne parle'], names: 'Liste de la classe, un nom par ligne', privacy: 'Les noms restent dans ce navigateur. Rien n’est envoyé.', here: 'Qui est là aujourd’hui', herenote: 'Touchez un nom pour le noter absent. Demain, tout le monde est de retour.', apart: 'À séparer', apartnote: 'Ces élèves ne tombent jamais dans le même groupe.', add: 'Ajouter', remove: 'Retirer {n}', wipe: 'Tout effacer sur cet ordinateur', sure: 'Touchez encore pour effacer' }
+};
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'tahta', TABS = ['pick', 'groups', 'timer', 'score', 'voice', 'class'];
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const blank = () => ({ lang: null, names: [], away: [], awayDay: today(), apart: [], drawn: [], groups: 5, scores: [0, 0], level: 0 });
+let S = blank();
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+if (!TEXT[S.lang]) S.lang = (navigator.languages || []).map(l => l.slice(0, 2)).find(l => TEXT[l]) || 'en';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const t = (k, n) => TEXT[S.lang][k].replace('{n}', n);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (text, fn, label) => { const b = el('button', text); b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };
+
+// Away pupils are kept by position, so two pupils with one name can differ.
+function present() {
+  if (S.awayDay !== today()) { S.away = []; S.awayDay = today(); save(); }
+  return S.names.filter((_, i) => !S.away.includes(i));
+}
+
+// Tabs
+let tab = 'pick';
+TABS.forEach(k => {
+  const b = btn('', () => show(k)); b.id = 't-' + k; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 's-' + k); $('tabs').append(b);
+});
+$('tabs').onkeydown = e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+  show(TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]); $('t-' + tab).focus();
+};
+function show(k) {
+  tab = k;
+  TABS.forEach(x => { $('s-' + x).hidden = x !== k; $('t-' + x).setAttribute('aria-selected', x === k); $('t-' + x).tabIndex = x === k ? 0 : -1; });
+  paint();
+}
+
+// Pick
+let rolling = 0, shown = '';
+function paintPick() {
+  const here = present(), n = remaining(here, S.drawn).length;
+  $('picked').textContent = shown;
+  $('left').textContent = here.length ? t('left', n) : t('empty');
+  $('draw').disabled = !here.length || !!rolling;
+  $('again').disabled = !S.drawn.length || !!rolling;
+}
+$('draw').onclick = () => {
+  const here = present(), r = drawNext(here, S.drawn); if (!r) return;
+  S.drawn = r.drawn; save();
+  const land = () => { clearInterval(rolling); rolling = 0; shown = r.name; $('picked').setAttribute('aria-live', 'polite'); paintPick(); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
+  $('picked').setAttribute('aria-live', 'off');
+  let ticks = 0;
+  rolling = setInterval(() => { if (++ticks > 12) return land(); $('picked').textContent = here[randomInt(here.length)]; }, 70);
+  $('draw').disabled = $('again').disabled = true;
+};
+$('again').onclick = () => { S.drawn = []; shown = ''; save(); paintPick(); };
+
+// Groups
+let groups = [], groupMsg = '';
+function paintGroups() {
+  const here = present();
+  $('gcount').textContent = t('gcount', S.groups);
+  $('mix').disabled = !here.length; $('fewer').disabled = S.groups <= 2; $('more').disabled = S.groups >= 12;
+  $('groupnote').textContent = here.length ? (groupMsg && t(groupMsg)) : t('empty');
+  $('groupnote').classList.toggle('warn', !!(here.length && groupMsg));
+  $('groupsout').replaceChildren(...groups.map((g, i) => { const d = el('div', null, 'group'); d.append(el('h3', t('group', i + 1)), ...g.map(n => el('p', n))); return d; }));
+}
+$('fewer').onclick = () => { S.groups--; save(); paintGroups(); };
+$('more').onclick = () => { S.groups++; save(); paintGroups(); };
+$('mix').onclick = () => { const g = makeGroups(present(), S.groups, S.apart); groups = g || []; groupMsg = g ? '' : 'nosplit'; paintGroups(); };
+
+// Timer: counts against the clock, so a slow or hidden tab stays right.
+let total = 300000, leftMs = total, endAt = 0, finished = false, audio = null;
+[1, 2, 5, 10, 15, 20].forEach(m => { const b = btn('', () => { endAt = 0; finished = false; total = leftMs = m * 60000; paintTimer(); }); b.dataset.m = m; $('presets').append(b); });
+function paintTimer() {
+  $('time').textContent = clockText(leftMs);
+  $('arc').setAttribute('stroke-dasharray', Math.max(0, leftMs / total * 100) + ' 100');
+  $('arc').style.visibility = leftMs > 0 ? 'visible' : 'hidden';
+  $('clock').classList.toggle('done', finished);
+  $('go').textContent = t(endAt ? 'pause' : 'start');
+  for (const b of $('presets').children) b.textContent = t('min', b.dataset.m);
+}
+function beep() {
+  if (!audio) return;
+  [0, .35, .7].forEach(at => {
+    const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + at;
+    o.frequency.value = 660; g.gain.setValueAtTime(.25, s); g.gain.exponentialRampToValueAtTime(.001, s + .3);
+    o.connect(g).connect(audio.destination); o.start(s); o.stop(s + .3);
+  });
+}
+$('go').onclick = () => {
+  if (endAt) { leftMs = Math.max(0, endAt - Date.now()); endAt = 0; }
+  else {
+    try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
+    if (leftMs <= 0) leftMs = total;
+    finished = false; endAt = Date.now() + leftMs;
+  }
+  paintTimer();
+};
+$('treset').onclick = () => { endAt = 0; leftMs = total; finished = false; paintTimer(); };
+setInterval(() => {
+  if (!endAt) return;
+  leftMs = Math.max(0, endAt - Date.now());
+  if (!leftMs) { endAt = 0; finished = true; beep(); show('timer'); }
+  paintTimer();
+}, 200);
+
+// Score
+function paintScore() {
+  $('tcount').textContent = t('tcount', S.scores.length);
+  $('tless').disabled = S.scores.length <= 2; $('tmore').disabled = S.scores.length >= 6;
+  $('teams').replaceChildren(...S.scores.map((v, i) => {
+    const d = el('div', null, 'team'), row = el('div', null, 'row');
+    const change = by => () => { S.scores[i] = Math.max(0, S.scores[i] + by); save(); paintScore(); $('teams').children[i].querySelectorAll('button')[by > 0 ? 1 : 0].focus(); };
+    row.append(btn('−', change(-1), t('minus', i + 1)), btn('+', change(1), t('plus', i + 1)));
+    d.append(el('div', t('team', i + 1)), el('output', v), row); return d;
+  }));
+}
+$('tless').onclick = () => { S.scores.pop(); save(); paintScore(); };
+$('tmore').onclick = () => { S.scores.push(0); save(); paintScore(); };
+$('zero').onclick = () => { S.scores = S.scores.map(() => 0); save(); paintScore(); };
+
+// Voice
+function paintVoice() {
+  const L = TEXT[S.lang].levels;
+  $('level').textContent = L[S.level];
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < S.level));
+  $('levels').replaceChildren(...L.map((x, i) => { const b = btn(x, () => { S.level = i; save(); paintVoice(); $('levels').children[i].focus(); }); b.setAttribute('aria-pressed', i === S.level); return b; }));
+}
+
+// Class
+function paintClass() {
+  present();
+  if (document.activeElement !== $('names')) $('names').value = S.names.join('\n');
+  $('chips').replaceChildren(...S.names.map((n, i) => {
+    const away = S.away.includes(i), b = btn(n, () => { S.away = away ? S.away.filter(x => x !== i) : S.away.concat(i); save(); paintClass(); $('chips').children[i].focus(); });
+    if (away) b.className = 'away'; b.setAttribute('aria-pressed', !away); return b;
+  }));
+  const unique = [...new Set(S.names)];
+  ['a1', 'a2'].forEach((id, k) => { const old = $(id).value; $(id).replaceChildren(...unique.map(n => el('option', n))); $(id).value = unique.includes(old) ? old : unique[k] || ''; $(id).setAttribute('aria-label', t('apart') + ' ' + (k + 1)); });
+  $('addpair').disabled = unique.length < 2;
+  $('pairs').replaceChildren(...S.apart.map((p, i) => btn(p.join(' / ') + '  ×', () => { S.apart.splice(i, 1); save(); paintClass(); }, t('remove', p.join(' / ')))));
+}
+$('names').oninput = () => {
+  S.names = parseNames($('names').value); S.away = []; S.apart = S.apart.filter(p => p.every(n => S.names.includes(n)));
+  S.drawn = S.drawn.filter(n => S.names.includes(n)); groups = []; shown = ''; save(); paintClass();
+};
+$('addpair').onclick = () => {
+  const p = [$('a1').value, $('a2').value];
+  if (p[0] === p[1] || S.apart.some(q => q.includes(p[0]) && q.includes(p[1]))) return;
+  S.apart.push(p); save(); paintClass();
+};
+let armed = 0;
+$('wipe').onclick = () => {
+  if (!armed) { $('wipe').textContent = t('sure'); armed = setTimeout(() => { armed = 0; $('wipe').textContent = t('wipe'); }, 4000); return; }
+  clearTimeout(armed); armed = 0;
+  const lang = S.lang; S = blank(); S.lang = lang; groups = []; groupMsg = ''; shown = '';
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  words(); show('class');
+};
+
+function paint() { ({ pick: paintPick, groups: paintGroups, timer: paintTimer, score: paintScore, voice: paintVoice, class: paintClass })[tab](); }
+function words() {
+  document.documentElement.lang = S.lang; $('lang').value = S.lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l)));
+  TABS.forEach(k => $('t-' + k).textContent = t(k));
+}
+$('lang').onchange = () => { S.lang = $('lang').value; save(); words(); paint(); };
+$('full').hidden = !document.fullscreenEnabled;
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+words(); show(S.names.length ? 'pick' : 'class');
+</script>
+</body>
+</html>
