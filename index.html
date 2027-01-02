@@ -238,8 +238,9 @@ function paintPick() {
 }
 $('draw').onclick = () => {
   const here = present(), r = drawNext(here, S.drawn); if (!r) return;
+  const focused = document.activeElement === $('draw'); // a disabled button drops the keyboard focus
   S.drawn = r.drawn; save();
-  const land = () => { clearInterval(rolling); rolling = 0; shown = r.name; $('picked').setAttribute('aria-live', 'polite'); paintPick(); };
+  const land = () => { clearInterval(rolling); rolling = 0; shown = r.name; $('picked').setAttribute('aria-live', 'polite'); paintPick(); if (focused && document.activeElement === document.body) $('draw').focus(); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
   $('picked').setAttribute('aria-live', 'off');
   let ticks = 0;
